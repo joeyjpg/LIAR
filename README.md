@@ -1,4 +1,8 @@
 # LIAR
+-- Local Inference for Ai Roleplay
+
+![LIAR Icon](icon.svg)
+
 A self-hostable Character.AI alternative.
 
 # AI Usage Disclosure
