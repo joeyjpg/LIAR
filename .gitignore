@@ -6,9 +6,6 @@
 /users/*
 !/users/.gitkeep
 
-# Local application settings include the passcode
-/config.json
-
 # Python bytecode
 __pycache__/
 *.py[cod]
