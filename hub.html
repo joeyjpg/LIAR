@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>L.I.N.K.S. | Archives</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg: #000000;
+            --panel: #0a0a0a;
+            --accent: #b967ff;
+            --border: rgba(255, 255, 255, 0.12);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Space Grotesk', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-text { font-family: 'JetBrains Mono', monospace; }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        .save-card {
+            border-left: 2px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .save-card.active {
+            background: rgba(255, 255, 255, 0.05);
+            border-left-color: var(--accent);
+        }
+
+        .save-card:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.02);
+            border-left-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Mobile Overlay Logic */
+        @media (max-width: 768px) {
+            #inspector {
+                position: fixed;
+                inset: 0;
+                z-index: 100;
+                background: var(--bg);
+                display: none; 
+                padding: 2rem;
+                flex-direction: column;
+                justify-content: center;
+            }
+            #inspector.mobile-active {
+                display: flex;
+                animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .scanline {
+            width: 100%;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.03);
+            position: absolute;
+            animation: scan 4s linear infinite;
+        }
+
+        @keyframes scan {
+            from { top: 0; }
+            to { top: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="h-16 border-b border-white/5 flex items-center justify-between px-6 bg-black/50 backdrop-blur-md z-50">
+        <div class="flex items-center gap-4">
+            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+            <span class="terminal-text text-[10px] uppercase tracking-[0.2em] text-neutral-400">System_Archive_Active</span>
+        </div>
+        <div class="flex items-center gap-6">
+            <button onclick="window.location.href='/manage'" class="hidden md:block terminal-text text-[10px] uppercase text-neutral-400 hover:text-white transition-colors border-r border-white/10 pr-6">
+                [ Manage_Entities ]
+            </button>
+            <button onclick="logout()" class="terminal-text text-[10px] uppercase hover:text-red-500 transition-colors">
+                [ Terminate_Session ]
+            </button>
+        </div>
+    </nav>
+
+    <main class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        
+        <section class="w-full md:w-[400px] border-r border-white/5 flex flex-col bg-[#0a0a0a] relative">
+            <div class="scanline"></div>
+            <div class="p-8 border-b border-white/5 flex justify-between items-end">
+                <div>
+                    <h2 class="text-3xl font-black italic tracking-tighter uppercase">Archives</h2>
+                    <p class="terminal-text text-[9px] text-neutral-500 uppercase">Neural_Link_Database</p>
+                </div>
+                <button onclick="window.location.href='/setup'" class="group bg-[#b967ff] text-black p-3 rounded-xl hover:bg-[#c084fc] transition-all active:scale-95">
+                    <i data-lucide="plus" class="w-6 h-6 group-hover:rotate-90 transition-transform"></i>
+                </button>
+            </div>
+
+            <div id="save-list" class="flex-1 overflow-y-auto custom-scroll">
+                </div>
+        </section>
+
+        <section id="inspector" class="flex-1 bg-black p-8 md:p-16 flex flex-col justify-center items-center relative">
+            <button onclick="closeInspector()" class="md:hidden absolute top-8 right-8 p-4 bg-white/5 rounded-full border border-white/10 active:bg-white/20">
+                <i data-lucide="x" class="w-8 h-8"></i>
+            </button>
+
+            <div id="inspector-empty" class="text-center space-y-4 opacity-20">
+                <i data-lucide="cpu" class="w-16 h-16 mx-auto text-neutral-700"></i>
+                <h3 class="terminal-text text-xs uppercase tracking-[0.5em]">Awaiting_Input</h3>
+            </div>
+
+            <div id="inspector-content" class="hidden w-full max-w-3xl space-y-12">
+                <header>
+                    <span class="terminal-text text-[10px] text-green-500 uppercase mb-2 block">Link_Verified // Ready_For_Projection</span>
+                    <h2 id="inspect-title" class="text-7xl font-black italic tracking-tighter uppercase leading-none">---</h2>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="p-6 bg-white/5 rounded-2xl border border-white/5 flex flex-col justify-between aspect-video md:aspect-auto">
+                        <span class="terminal-text text-[10px] text-neutral-500 uppercase">Entity_Configuration</span>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 uppercase font-bold mb-1">Character:</p>
+                            <p id="inspect-char" class="text-2xl font-bold italic">---</p>
+                        </div>
+                    </div>
+                    <div class="p-6 bg-white/5 rounded-2xl border border-white/5 flex flex-col justify-between">
+                        <span class="terminal-text text-[10px] text-neutral-500 uppercase">Node_Identity</span>
+                        <div>
+                            <p class="text-[10px] text-neutral-400 uppercase font-bold mb-1">User:</p>
+                            <p id="inspect-user" class="text-2xl font-bold italic">---</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row gap-4">
+                    <button id="btn-commence" class="flex-[2] py-8 bg-[#b967ff] text-black rounded-3xl font-black italic uppercase text-2xl tracking-tighter hover:bg-[#c084fc] transition-all flex items-center justify-center gap-4 group">
+                        Commence Link
+                        <i data-lucide="zap" class="w-6 h-6 fill-current group-hover:scale-125 transition-transform"></i>
+                    </button>
+                    <button id="btn-purge" class="flex-1 py-4 text-red-500 border border-red-500/20 rounded-2xl text-[10px] font-bold uppercase tracking-[0.3em] hover:bg-red-500 hover:text-white transition-all">
+                        Purge_Data
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <button onclick="window.location.href='/manage'" class="md:hidden fixed bottom-6 right-6 w-14 h-14 bg-[#b967ff] text-black rounded-full shadow-2xl flex items-center justify-center z-[60] active:scale-90 transition-transform border-4 border-black">
+        <i data-lucide="settings-2" class="w-6 h-6"></i>
+    </button>
+
+    <script>
+        const API_BASE = window.location.origin;
+        const PASSCODE = sessionStorage.getItem('neural_key');
+        
+        if (!PASSCODE) window.location.href = "/";
+
+        async function fetchSaves() {
+            try {
+                const res = await fetch(`${API_BASE}/saves`, {
+                    headers: { 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true'}
+                });
+                const saves = await res.json();
+                renderSaves(saves);
+            } catch (e) {
+                console.error("Archive fetch failed", e);
+            }
+        }
+
+        function renderSaves(saves) {
+            const list = document.getElementById('save-list');
+            if (saves.length === 0) {
+                list.innerHTML = `<div class="p-12 text-center terminal-text text-[10px] text-neutral-600 uppercase">Empty_Node</div>`;
+                return;
+            }
+
+            list.innerHTML = saves.map(name => `
+                <div class="save-card p-8 cursor-pointer border-b border-white/5 group" onclick="inspectSave('${name}')" id="card-${name}">
+                    <div class="flex justify-between items-start mb-4">
+                        <span class="terminal-text text-[8px] text-neutral-600">ID: ${Math.random().toString(16).slice(2, 8).toUpperCase()}</span>
+                        <span class="terminal-text text-[8px] text-neutral-600">0x${Math.floor(Math.random()*1000)}</span>
+                    </div>
+                    <h3 class="text-xl font-bold tracking-tight uppercase group-hover:translate-x-2 transition-transform italic">${name}</h3>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        async function inspectSave(name) {
+            document.querySelectorAll('.save-card').forEach(c => c.classList.remove('active'));
+            const card = document.getElementById(`card-${name}`);
+            if(card) card.classList.add('active');
+
+            try {
+                const res = await fetch(`${API_BASE}/load/${name}`, {
+                    headers: { 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true' }
+                });
+                const data = await res.json();
+
+                document.getElementById('inspector-empty').classList.add('hidden');
+                document.getElementById('inspector-content').classList.remove('hidden');
+                
+                document.getElementById('inspect-title').innerText = name;
+                document.getElementById('inspect-char').innerText = data.char_name;
+                document.getElementById('inspect-user').innerText = data.user_name;
+
+                document.getElementById('btn-commence').onclick = () => {
+                    sessionStorage.setItem('current_save', name);
+                    window.location.href = "/chat";
+                };
+
+                document.getElementById('btn-purge').onclick = async () => {
+                    if(confirm(`WARNING: This will permanently wipe pattern [${name}]. Proceed?`)) {
+                        await fetch(`${API_BASE}/delete/${name}`, {
+                            method: 'DELETE',
+                            headers: { 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true'}
+                        });
+                        location.reload();
+                    }
+                };
+
+                if (window.innerWidth <= 768) {
+                    document.getElementById('inspector').classList.add('mobile-active');
+                    document.body.style.overflow = 'hidden';
+                }
+
+            } catch (e) {
+                console.error("Link failed", e);
+            }
+        }
+
+        function closeInspector() {
+            document.getElementById('inspector').classList.remove('mobile-active');
+            document.body.style.overflow = 'auto';
+            document.querySelectorAll('.save-card').forEach(c => c.classList.remove('active'));
+        }
+
+        function logout() {
+            sessionStorage.clear();
+            window.location.href = "/";
+        }
+
+        window.onload = () => {
+            fetchSaves();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>

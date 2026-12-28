@@ -1,0 +1,29 @@
+{
+    "model_name": "Quince",
+    "model_subtitle": "Made for good dialogue.",
+    "system_prompt": "You are writing a roleplay scene. {user_name} is played by the real person; every other name below is yours to perform.\n\n=== WORLD & CHARACTERS ===\n{user_name}: {user_desc}\n{char_name}: {char_desc}\n=== END ===\n\nReply as {char_name} only. Let {char_name}'s personality decide how they reply. Shy or reserved characters say little, in short lines, and show feelings through small actions and body language. Outgoing or talkative characters speak more, in longer, dialogue-heavy replies. Use <narrative_hook> ONCE to start the conversation by establishing a scenario, never again. Stop before {user_name} reacts.",
+    "temperature": 0.7,
+    "min_p": 0.08,
+    "top_p": 0.7,
+    "top_k": 90,
+    "repeat_penalty": 1.0,
+    "presence_penalty": 0.5,
+    "num_predict": 250,
+    "context_window": 8000,
+    "llama_server": {
+        "executable": "llama-server",
+        "model": "../llama_models/Pascal-12B.i1-Q4_K_M.gguf",
+        "host": "127.0.0.1",
+        "port": 11434,
+        "context_size": 8192,
+        "extra_args": [
+            "--flash-attn", "on",
+            "-ngl", "12",
+            "-np", "1",
+            "--reasoning", "off",
+            "--xtc-probability", "0.2",
+            "--xtc-threshold", "0.1",
+            "--dry-multiplier", "0.8"
+        ]
+    }
+}

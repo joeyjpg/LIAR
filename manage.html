@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>L.I.N.K.S. | System Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --bg: #000000;
+            --panel: #0a0a0a;
+            --accent: #b967ff;
+            --border: rgba(255, 255, 255, 0.12);
+        }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Space Grotesk', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .terminal-text { font-family: 'JetBrains Mono', monospace; }
+
+        .id-card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            position: relative;
+        }
+
+        .id-card:hover { border-color: rgba(185,103,255,0.5); transform: translateY(-2px); }
+
+        /* Sidebar/Editor Logic */
+        #editor-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+            display: none;
+            justify-content: flex-end;
+        }
+
+        #editor-panel {
+            width: 100%;
+            max-width: 500px;
+            background: #0a0a0a;
+            border-left: 1px solid var(--border);
+            height: 100%;
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .overlay-active #editor-overlay { display: flex; }
+        .overlay-active #editor-panel { transform: translateX(0); }
+
+        input, textarea {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            width: 100%;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, textarea:focus { border-color: var(--accent); }
+
+        .tab-btn {
+            border-bottom: 2px solid transparent;
+            opacity: 0.4;
+            transition: all 0.3s;
+        }
+        .tab-btn.active { border-color: #b967ff; opacity: 1; }
+
+        /* Custom File Uplink Box */
+        .image-uplink-area {
+            border: 2px dashed var(--border);
+            transition: all 0.3s;
+        }
+        .image-uplink-area:hover {
+            border-color: rgba(185,103,255,0.4);
+            background: rgba(185,103,255,0.05);
+        }
+    </style>
+</head>
+<body class="custom-scroll">
+
+    <nav class="h-16 border-b border-white/5 flex items-center justify-between px-6 bg-black/50 backdrop-blur-md z-50">
+        <button onclick="window.location.href='/hub'" class="terminal-text text-[10px] uppercase flex items-center gap-2 hover:text-neutral-400">
+            <i data-lucide="chevron-left" class="w-3 h-3"></i> [ Return_To_Archives ]
+        </button>
+        <div class="flex gap-8">
+            <button onclick="switchTab('characters')" id="tab-characters" class="tab-btn active terminal-text text-[10px] uppercase py-2">Characters</button>
+            <button onclick="switchTab('users')" id="tab-users" class="tab-btn terminal-text text-[10px] uppercase py-2">Users (Personas)</button>
+        </div>
+    </nav>
+
+    <main class="flex-1 p-6 md:p-12 overflow-y-auto">
+        <header class="flex flex-col md:flex-row justify-between items-end gap-6 mb-12">
+            <div>
+                <h1 id="view-title" class="text-6xl font-black italic uppercase tracking-tighter leading-none">Characters</h1>
+                <p class="terminal-text text-[10px] text-green-500 mt-2 uppercase">Entity_Database_Management</p>
+            </div>
+            <button onclick="openEditor()" class="bg-[#b967ff] text-black px-8 py-4 rounded-2xl font-black italic uppercase flex items-center gap-3 hover:bg-[#c084fc] transition-all active:scale-95">
+                New Entity <i data-lucide="plus" class="w-5 h-5"></i>
+            </button>
+        </header>
+
+        <div id="entity-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+    </main>
+
+    <div id="editor-overlay" onclick="closeEditor(event)">
+        <div id="editor-panel" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-10">
+                <h2 id="editor-title" class="text-3xl font-black italic uppercase tracking-tighter">Modify Entity</h2>
+                <button onclick="closeEditor()" class="p-2 hover:bg-white/10 rounded-full transition-colors"><i data-lucide="x"></i></button>
+            </div>
+
+            <div class="space-y-6 flex-1 overflow-y-auto pr-2">
+                <div id="image-management-field">
+                    <label class="terminal-text text-[9px] uppercase text-neutral-500 mb-2 block">Visual Profile Vector</label>
+                    <div class="flex gap-4 items-center">
+                        <div class="w-20 h-20 bg-neutral-950 border border-white/10 rounded-xl overflow-hidden flex-shrink-0">
+                            <img id="editor-img-preview" src="/character_img/default" class="w-full h-full object-cover" />
+                        </div>
+                        <label class="image-uplink-area flex-1 flex flex-col items-center justify-center p-4 rounded-xl cursor-pointer text-center group">
+                            <i data-lucide="upload-cloud" class="w-5 h-5 text-neutral-500 group-hover:text-white mb-1 transition-colors"></i>
+                            <span class="text-[11px] font-bold uppercase tracking-tight text-neutral-400 group-hover:text-white transition-colors">Attach Core Core Stream</span>
+                            <span class="text-[8px] terminal-text text-neutral-600 uppercase mt-0.5">Auto-Crops Square matrix 512px</span>
+                            <input type="file" id="image-file-input" accept="image/*" class="hidden" onchange="handleImageSelection(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="terminal-text text-[9px] uppercase text-neutral-500 mb-2 block">Identifier (Name)</label>
+                    <input type="text" id="ent-name" placeholder="e.g. Elara">
+                </div>
+
+                <div id="tagline-field">
+                    <label class="terminal-text text-[9px] uppercase text-neutral-500 mb-2 block">Tagline Description</label>
+                    <input type="text" id="ent-tagline" placeholder="e.g. This is a tagline.">
+                </div>
+
+                <div>
+                    <label class="terminal-text text-[9px] uppercase text-neutral-500 mb-2 block">Dossier / Description</label>
+                    <textarea id="ent-desc" rows="5" placeholder="Behavioral patterns and backstory..."></textarea>
+                </div>
+                <div id="greeting-field">
+                    <label class="terminal-text text-[9px] uppercase text-neutral-500 mb-2 block">Initial Greeting (Characters Only)</label>
+                    <textarea id="ent-greet" rows="3" placeholder="First words upon link stabilization..."></textarea>
+                </div>
+            </div>
+
+            <div class="pt-8 border-t border-white/5 space-y-4">
+                <button onclick="saveEntity()" class="w-full py-5 bg-[#b967ff] text-black font-black uppercase italic text-xl hover:bg-[#c084fc] transition-all flex items-center justify-center gap-3">
+                    Sync to Database <i data-lucide="database" class="w-5 h-5"></i>
+                </button>
+                <button id="btn-delete" onclick="deleteEntity()" class="w-full py-3 text-red-500 terminal-text text-[10px] uppercase tracking-widest hover:bg-red-500/10 transition-all">
+                    [ Purge_Entity ]
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        const PASSCODE = sessionStorage.getItem('neural_key');
+        let currentTab = 'characters';
+        let editingName = null;
+        let pendingImageFile = null;
+
+        async function loadEntities() {
+            const res = await fetch(`${API_BASE}/entities/${currentTab}`, {
+                headers: { 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true' }
+            });
+            const names = await res.json();
+            
+            const grid = document.getElementById('entity-grid');
+            grid.innerHTML = names.map(name => {
+                const imgBlock = currentTab === 'characters' 
+                    ? `<img src="/character_img/${encodeURIComponent(name)}?t=${Date.now()}" class="w-full h-full object-cover rounded-full" />`
+                    : `<i data-lucide="user" class="w-5 h-5 opacity-40"></i>`;
+                
+                return `
+                <div class="id-card rounded-2xl p-8 group" onclick="openEditor('${name.replace(/'/g, "\\'")}')">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center border border-white/10 overflow-hidden">
+                            ${imgBlock}
+                        </div>
+                        <span class="terminal-text text-[8px] text-neutral-600 uppercase">Status: Active</span>
+                    </div>
+                    <h3 class="text-3xl font-black italic uppercase tracking-tight group-hover:text-[#b967ff] transition-colors">${name}</h3>
+                    <div class="mt-4 flex items-center gap-2 text-neutral-500">
+                        <span class="terminal-text text-[9px] uppercase">Edit Pattern</span>
+                        <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                    </div>
+                </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        async function openEditor(name = null) {
+            editingName = name;
+            pendingImageFile = null;
+            document.getElementById('image-file-input').value = "";
+            document.getElementById('ent-name').value = name || "";
+            document.getElementById('ent-name').disabled = !!name;
+            document.getElementById('ent-tagline').value = "";
+            document.getElementById('ent-desc').value = "";
+            document.getElementById('ent-greet').value = "";
+            document.getElementById('editor-title').innerText = name ? "Modify Entity" : "New Entity";
+            document.getElementById('btn-delete').style.display = name ? "block" : "none";
+            
+            if (currentTab === 'characters') {
+                document.getElementById('image-management-field').style.display = 'block';
+                document.getElementById('tagline-field').style.display = 'block';
+                document.getElementById('greeting-field').style.display = 'block';
+                document.getElementById('editor-img-preview').src = name ? `/character_img/${encodeURIComponent(name)}?t=${Date.now()}` : '/character_img/default';
+            } else {
+                document.getElementById('image-management-field').style.display = 'none';
+                document.getElementById('tagline-field').style.display = 'none';
+                document.getElementById('greeting-field').style.display = 'none';
+            }
+
+            if (name) {
+                const res = await fetch(`${API_BASE}/entities/${currentTab}/${name}`, {
+                    headers: { 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true' }
+                });
+                const data = await res.json();
+                document.getElementById('ent-desc').value = data.description || "";
+                if (currentTab === 'characters') {
+                    document.getElementById('ent-tagline').value = data.tagline || "";
+                    document.getElementById('ent-greet').value = data.greeting || "";
+                }
+            }
+
+            document.body.classList.add('overlay-active');
+        }
+
+        function closeEditor(e) {
+            document.body.classList.remove('overlay-active');
+        }
+
+        function handleImageSelection(input) {
+            if (input.files && input.files[0]) {
+                pendingImageFile = input.files[0];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('editor-img-preview').src = e.target.result;
+                };
+                reader.読み = reader.readAsDataURL(pendingImageFile);
+            }
+        }
+
+        async function saveEntity() {
+            const name = document.getElementById('ent-name').value;
+            if (!name) return alert("Identifier name field required.");
+            
+            const data = {
+                name: name,
+                description: document.getElementById('ent-desc').value
+            };
+            
+            if (currentTab === 'characters') {
+                data.tagline = document.getElementById('ent-tagline').value;
+                data.greeting = document.getElementById('ent-greet').value;
+            }
+
+            // Sync base text parameters
+            const res = await fetch(`${API_BASE}/entities/${currentTab}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true' },
+                body: JSON.stringify({ name: name, data: data })
+            });
+
+            if (res.ok) {
+                // If there is a pending image attached, fire off the binary multi-part uplink
+                if (currentTab === 'characters' && pendingImageFile) {
+                    const formData = new FormData();
+                    formData.append("file", pendingImageFile);
+                    
+                    const imgRes = await fetch(`${API_BASE}/upload_img/${encodeURIComponent(name)}`, {
+                        method: 'POST',
+                        headers: { 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true' },
+                        body: formData
+                    });
+                    if (!imgRes.ok) alert("Entity updated, but image optimization matrix pipeline rejected.");
+                }
+                closeEditor();
+                loadEntities();
+            }
+        }
+
+        async function deleteEntity() {
+            if (!confirm(`CRITICAL: Purge ${editingName} from system memory?`)) return;
+            
+            const res = await fetch(`${API_BASE}/entities/${currentTab}/${editingName}`, {
+                method: 'DELETE',
+                headers: { 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true' }
+            });
+
+            if (res.ok) {
+                closeEditor();
+                loadEntities();
+            }
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`tab-${tab}`).classList.add('active');
+            document.getElementById('view-title').innerText = tab.charAt(0).toUpperCase() + tab.slice(1);
+            loadEntities();
+        }
+
+        window.onload = loadEntities;
+    </script>
+</body>
+</html>

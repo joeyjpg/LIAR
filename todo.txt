@@ -1,0 +1,8 @@
+make the config stuff seperate GPU parameters and model parameters and such
+so like the individual configs are just overwrites for what's incompatible with a model (if anything), extra model-specific parameters, and stuff like temperature, and then in the main config resides stuff like -np 1, --ngl 99, etc
+
+an import/export system for EVERYTHING (basically make a zip of config.json, configs, users, characters, and saves and also a way to import that zip)
+
+create a wrapper for ollama that makes it work with this stuff (basically a wrapper that lets you use ollama with llama-server's API with a bunch of stubs for stuff that obv wouldn't work like GPU params and such, so basically in terms of starting the server it'll only really take the model)
+not sure how it'll handle local models but oh well
+this'll be useful for when I continue with "porting" this stuff into a google colab doc in order to bypass the need for self-hosting, though I'm still not leaving on-device inference off the table and will still look into that. i DO want to be able to run all this on my phone. google colab is just cheaper and easier.

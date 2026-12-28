@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>G.A.T.E. | Authentication</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --accent: #b967ff;
+            --danger: #ff4d4d;
+            --bg: #000000;
+            --panel: #0a0a0a;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: white;
+            font-family: 'Space Grotesk', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* The Scanline Effect */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 100;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        .gate-card {
+            background: var(--panel);
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .gate-card::after {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            z-index: -1;
+        }
+
+        .input-glow:focus {
+            box-shadow: 0 0 20px rgba(185,103,255,0.35);
+            border-color: rgba(185,103,255,0.7);
+        }
+
+        .shimmer {
+            overflow: hidden;
+            position: relative;
+        }
+
+        .shimmer::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 50%; height: 100%;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.1), transparent);
+            transform: skewX(-25deg);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            100% { left: 150%; }
+        }
+
+        .error-shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .terminal-text {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gate-container" class="w-full max-w-md p-6">
+        <div class="gate-card rounded-3xl p-8 lg:p-12 shadow-2xl">
+            <div class="mb-12 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full border border-white/10 mb-6">
+                    <i data-lucide="shield-check" class="w-8 h-8 text-[#b967ff]"></i>
+                </div>
+                <h1 class="text-4xl font-bold tracking-tighter mb-2 italic">G.A.T.E.</h1>
+                <p class="terminal-text text-[10px] text-neutral-500 uppercase tracking-[0.3em]">
+                    Granular Authentication & Trust Evaluator
+                </p>
+            </div>
+
+            <div class="space-y-6">
+                <div class="relative">
+                    <input type="password" 
+                        id="passcode-input" 
+                        placeholder="••••" 
+                        maxlength="8"
+                        class="input-glow w-full bg-black/50 border border-white/10 rounded-2xl py-6 px-4 text-center text-2xl tracking-[0.5em] font-bold focus:outline-none transition-all placeholder:text-neutral-800">
+                    
+                    <div class="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-[#0a0a0a] px-3">
+                        <span class="terminal-text text-[9px] text-neutral-600 uppercase tracking-widest">Ownership Key</span>
+                    </div>
+                </div>
+
+                <button id="btn-login" class="shimmer w-full py-5 bg-[#b967ff] text-black rounded-2xl font-bold text-sm tracking-widest uppercase hover:bg-[#c084fc] transition-all flex items-center justify-center gap-3 active:scale-[0.98]">
+                    Authorize Access
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="mt-12 pt-8 border-t border-white/5 flex justify-between items-center">
+                <div class="flex flex-col">
+                    <span class="terminal-text text-[8px] text-neutral-600 uppercase">System Status</span>
+                    <span class="text-[10px] font-bold text-green-500 uppercase flex items-center gap-1">
+                        <span class="w-1 h-1 bg-green-500 rounded-full animate-pulse"></span> Nominal
+                    </span>
+                </div>
+                <div class="flex flex-col text-right">
+                    <span class="terminal-text text-[8px] text-neutral-600 uppercase">Encr-Method</span>
+                    <span class="text-[10px] font-bold text-neutral-400 uppercase">AES-LINK-256</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin; // Preserving your endpoint
+
+        async function init() {
+            lucide.createIcons();
+            
+            const input = document.getElementById('passcode-input');
+            const btn = document.getElementById('btn-login');
+
+            // Auto-focus on load
+            input.focus();
+
+            btn.onclick = handleLogin;
+            input.onkeydown = (e) => {
+                if(e.key === 'Enter') handleLogin();
+            };
+        }
+
+        async function handleLogin() {
+            const input = document.getElementById('passcode-input');
+            const container = document.querySelector('.gate-card');
+            const passcode = input.value;
+            
+            if (!passcode) return;
+
+            // Visual feedback: loading state
+            const originalBtnText = document.getElementById('btn-login').innerHTML;
+            document.getElementById('btn-login').innerHTML = `<span class="animate-spin"><i data-lucide="loader-2"></i></span> Synchronizing...`;
+            lucide.createIcons();
+
+            try {
+                // Replace the existing fetch headers with this:
+                const res = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'ngrok-skip-browser-warning': 'true' // <--- Add this line
+                    },
+                    body: JSON.stringify({ passcode })
+                });
+
+                if (res.ok) {
+                    // Success!
+                    sessionStorage.setItem('neural_key', passcode);
+                    
+                    // "Unlock" Animation
+                    container.style.transform = "scale(0.95) translateY(20px)";
+                    container.style.opacity = "0";
+                    
+                    setTimeout(() => {
+                        window.location.href = "/hub"; // We'll build this route/page next
+                    }, 500);
+
+                } else {
+                    throw new Error("Invalid");
+                }
+            } catch (e) {
+                // Fail state
+                container.classList.add('error-shake');
+                input.value = '';
+                input.classList.add('border-red-500/50');
+                document.getElementById('btn-login').innerHTML = originalBtnText;
+                lucide.createIcons();
+                
+                setTimeout(() => {
+                    container.classList.remove('error-shake');
+                    input.classList.remove('border-red-500/50');
+                }, 400);
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

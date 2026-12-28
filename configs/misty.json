@@ -1,0 +1,26 @@
+{
+    "model_name": "Misty",
+    "model_subtitle": "The current flagship model.",
+    "system_prompt": false,
+    "temperature": 0.8,
+    "min_p": 0.03,
+    "top_p": 1.0,
+    "top_k": 40,
+    "repeat_penalty": 1.0,
+    "presence_penalty": 0.5,
+    "num_predict": 250,
+    "context_window": 8000,
+    "llama_server": {
+        "executable": "llama-server",
+        "model": "../llama_models/Mistral-Nemo-Instruct-2407.Q6_K.gguf",
+        "host": "127.0.0.1",
+        "port": 11434,
+        "context_size": 8192,
+        "extra_args": [
+            "--flash-attn", "on",
+            "-ngl", "9",
+            "-np", "1",
+            "--reasoning", "off"
+        ]
+    }
+}

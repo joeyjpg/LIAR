@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>L.I.N.K.S. | Active Session</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        accent: '#b967ff',
+                        panel: '#0a0a0a',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=JetBrains+Mono:wght@400;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Chivo+Mono:ital,wght@0,100..900;1,100..900&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+        :root { --bg: #000000; --panel: #0a0a0a; --border: rgba(255, 255, 255, 0.12); }
+        
+        body { 
+            background: var(--bg); 
+            color: white; 
+            font-family: 'Space Grotesk', sans-serif; 
+            height: 100vh; 
+            overflow: hidden; 
+            display: flex; 
+            flex-direction: column; 
+        }
+        .leading-relaxed {
+            line-height: 1.5 !important;
+            font-weight: 300 !important;
+            font-family: 'inter' !important;
+            font-size: 14px !important;
+            color: #f2f2f3 !important;
+        }
+
+        .markdown-body em {
+            color: #f2f2f3 !important;
+        }
+
+        .text-lg {
+            background-color: #141414 !important;
+            padding: 10px !important;
+            border-radius: 8px !important;
+        }
+
+        .terminal-text { font-family: 'JetBrains Mono', monospace; }
+        
+        #chat-flow { 
+            flex: 1;
+            overflow-y: auto; 
+            scroll-behavior: smooth;
+            padding-bottom: 2rem;
+        }
+
+        #chat-flow::-webkit-scrollbar { width: 4px; }
+        #chat-flow::-webkit-scrollbar-thumb { background: var(--border); }
+
+        .markdown-body em { color: #d4d4d8; font-style: italic; }
+        .markdown-body strong { color: #fff; font-weight: 700; }
+        .markdown-body p { margin-bottom: 0.75rem; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+
+        .input-area {
+            background: #000;
+            border-top: 1px solid var(--border);
+            padding: 1.5rem 1rem;
+        }
+
+        .typing-cursor::after {
+            content: "█";
+            animation: blink 1s infinite;
+            margin-left: 4px;
+            font-size: 14px;
+        }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        .modal-blur {
+            backdrop-filter: blur(10px);
+            background: rgba(0,0,0,0.8);
+        }
+
+        #status-toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #0a0a0a;
+            border: 1px solid rgba(185,103,255,0.5);
+            padding: 0.6rem 1.2rem;
+            border-radius: 99px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 0 30px rgba(185,103,255,0.25);
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            opacity: 0;
+            pointer-events: none;
+            z-index: 200;
+        }
+        #status-toast.visible { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        .btn-action { opacity: 0; transition: opacity 0.2s ease; }
+        .message-wrapper:hover .btn-action { opacity: 0.6; }
+        .btn-action:hover { opacity: 1 !important; }
+    </style>
+</head>
+<body>
+
+    <nav class="shrink-0 h-14 border-b border-white/5 flex items-center justify-between px-6 bg-black/80 backdrop-blur-md z-50">
+        <div class="flex items-center gap-6">
+            <button onclick="window.location.href='/hub'" class="terminal-text text-[10px] text-neutral-500 hover:text-white uppercase transition-colors">
+                [ Abort_Link ]
+            </button>
+            <div class="h-4 w-[1px] bg-white/10 hidden md:block"></div>
+            <div class="hidden md:flex items-center gap-2">
+                <span class="terminal-text text-[10px] text-neutral-500 uppercase">Active_Echo:</span>
+                <span id="display-char" class="text-[10px] font-bold uppercase tracking-widest text-green-500">---</span>
+            </div>
+        </div>
+
+        <button onclick="toggleSaveModal()" class="bg-[#b967ff] text-black px-4 py-1.5 rounded-full text-[10px] font-black uppercase italic hover:bg-[#c084fc] transition-all">
+            Save_Protocol
+        </button>
+    </nav>
+
+    <main id="chat-flow" class="p-6 md:px-12 md:py-8 space-y-10">
+        <div id="initial-load" class="text-center py-20 opacity-20">
+            <p class="terminal-text text-xs uppercase animate-pulse">Establishing_Neural_Bridge...</p>
+        </div>
+    </main>
+
+    <footer class="shrink-0 input-area">
+        <div id="edit-indicator" class="max-w-3xl mx-auto mb-3 hidden flex justify-between items-center bg-yellow-500/10 px-3 py-1.5 rounded-lg border border-yellow-500/20">
+            <span class="terminal-text text-[9px] uppercase text-yellow-500">Mode: Revision_Protocol</span>
+            <button onclick="cancelEdit()" class="terminal-text text-[9px] uppercase hover:text-white">[ Cancel ]</button>
+        </div>
+
+        <div class="max-w-3xl mx-auto relative">
+            <textarea id="user-input" rows="1" placeholder="Transmit thoughts..." 
+                class="w-full bg-white/5 border border-white/10 rounded-xl py-4 px-5 pr-14 focus:outline-none focus:border-[#b967ff]/60 transition-all resize-none text-base overflow-hidden min-h-[56px]"></textarea>
+            
+            <button id="btn-send" class="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-neutral-500 hover:text-white transition-colors" title="Ctrl+Enter to Send">
+                <i data-lucide="arrow-up-right" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <p class="text-center terminal-text text-[7px] text-neutral-700 uppercase mt-3 tracking-[0.5em]">
+            Encrypted_Uplink_Node | Use [CTRL+ENTER] TO TRANSMIT
+        </p>
+    </footer>
+
+    <div id="save-modal" class="fixed inset-0 z-[100] modal-blur hidden flex items-center justify-center p-6">
+        <div class="bg-[#0a0a0a] border border-white/10 p-8 rounded-3xl w-full max-w-md shadow-2xl">
+            <h3 class="text-2xl font-black italic uppercase mb-2">Archive Protocol</h3>
+            <p class="terminal-text text-[10px] text-neutral-500 mb-6 uppercase">Enter identifier for memory block.</p>
+            <input type="text" id="save-name-input" placeholder="FILENAME_01" 
+                class="w-full bg-black border border-white/10 rounded-xl p-4 mb-6 terminal-text text-white focus:outline-none focus:border-[#b967ff]/70">
+            <div class="flex gap-3">
+                <button onclick="toggleSaveModal()" class="flex-1 py-3 text-[10px] font-bold uppercase border border-white/10 rounded-xl hover:bg-white/5">Cancel</button>
+                <button onclick="commitSave()" class="flex-[2] py-3 bg-[#b967ff] text-black text-[10px] font-bold uppercase rounded-xl hover:bg-[#c084fc]">Commit</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="status-toast">
+        <span class="terminal-text text-[10px] uppercase" id="toast-message">Syncing...</span>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        const PASSCODE = sessionStorage.getItem('neural_key');
+        const flow = document.getElementById('chat-flow');
+        const input = document.getElementById('user-input');
+        
+        let messages = []; 
+        let isTyping = false;
+        let editingIdx = null;
+
+        if (!PASSCODE) window.location.href = "/";
+
+        async function init() {
+            lucide.createIcons();
+            const existingSave = sessionStorage.getItem('current_save');
+            const initialGreeting = sessionStorage.getItem('initial_greeting');
+            const activeChar = sessionStorage.getItem('active_char');
+
+            if (existingSave) {
+                await loadExisting(existingSave);
+            } else if (initialGreeting) {
+                if(document.getElementById('initial-load')) document.getElementById('initial-load').remove();
+                document.getElementById('display-char').innerText = activeChar || "UNKNOWN";
+                messages.push({ role: 'assistant', variants: [initialGreeting], activeIdx: 0 });
+                renderChat();
+                sessionStorage.removeItem('initial_greeting');
+            } else {
+                window.location.href = "/hub";
+            }
+
+            input.addEventListener('input', () => {
+                input.style.height = 'auto';
+                input.style.height = Math.min(input.scrollHeight, 200) + 'px';
+            });
+
+            // MODIFIED: Enter now creates a new line. 
+            // Only Ctrl+Enter (or Cmd+Enter) triggers the send.
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+
+            document.getElementById('btn-send').onclick = sendMessage;
+        }
+
+        async function loadExisting(name) {
+            try {
+                const res = await fetch(`${API_BASE}/load/${name}`, { headers: { 'x-passcode': PASSCODE, 'ngrok-skip-browser-warning': 'true' } });
+                const data = await res.json();
+                messages = data.history.map(m => ({ role: m.role, variants: [m.content], activeIdx: 0 }));
+                document.getElementById('display-char').innerText = data.char_name;
+                if(document.getElementById('initial-load')) document.getElementById('initial-load').remove();
+                renderChat();
+            } catch (e) { console.error(e); }
+        }
+
+        function renderChat() {
+            flow.innerHTML = '';
+            messages.forEach((msg, idx) => {
+                const isBot = msg.role === 'assistant' || msg.role === 'bot';
+                const content = msg.variants[msg.activeIdx];
+                const wrapper = document.createElement('div');
+                wrapper.className = `message-wrapper flex ${isBot ? 'justify-start' : 'justify-end'} w-full`;
+                
+                wrapper.innerHTML = `
+                    <div class="max-w-[90%] md:max-w-[75%] group/msg">
+                        <div class="flex items-center gap-3 mb-1.5 ${isBot ? '' : 'flex-row-reverse'}">
+                            <span class="terminal-text text-[8px] uppercase font-bold tracking-[0.2em] opacity-30">${msg.role}</span>
+                            ${msg.variants.length > 1 ? `
+                                <div class="flex items-center gap-2 bg-white/5 px-1.5 py-0.5 rounded-md border border-white/5">
+                                    <button onclick="switchVariant(${idx}, -1)" class="hover:text-[#b967ff]"><i data-lucide="chevron-left" class="w-3 h-3"></i></button>
+                                    <span class="terminal-text text-[8px] opacity-40">${msg.activeIdx + 1}/${msg.variants.length}</span>
+                                    <button onclick="switchVariant(${idx}, 1)" class="hover:text-[#b967ff]"><i data-lucide="chevron-right" class="w-3 h-3"></i></button>
+                                </div>
+                            ` : ''}
+                            <button onclick="startEdit(${idx})" class="btn-action text-neutral-600 hover:text-white"><i data-lucide="edit-3" class="w-3 h-3"></i></button>
+                            ${isBot ? `<button onclick="regenerate(${idx})" class="btn-action text-neutral-600 hover:text-[#b967ff]"><i data-lucide="refresh-cw" class="w-3 h-3"></i></button>` : ''}
+                        </div>
+                        <div class="${isBot ? 'text-white/90 px-1' : 'bg-[#b967ff] text-black px-4 py-3 rounded-xl'} leading-relaxed text-lg content-area markdown-body">
+                            ${isBot ? marked.parse(content || "") : (content || "")}
+                        </div>
+                    </div>
+                `;
+                flow.appendChild(wrapper);
+            });
+            lucide.createIcons();
+            flow.scrollTop = flow.scrollHeight;
+        }
+
+        function switchVariant(msgIdx, dir) {
+            const msg = messages[msgIdx];
+            msg.activeIdx = (msg.activeIdx + dir + msg.variants.length) % msg.variants.length;
+            renderChat();
+        }
+
+        function startEdit(idx) {
+            editingIdx = idx;
+            input.value = messages[idx].variants[messages[idx].activeIdx];
+            input.focus();
+            input.style.height = 'auto';
+            input.style.height = input.scrollHeight + 'px';
+            document.getElementById('edit-indicator').classList.remove('hidden');
+        }
+
+        function cancelEdit() {
+            editingIdx = null;
+            input.value = '';
+            input.style.height = 'auto';
+            document.getElementById('edit-indicator').classList.add('hidden');
+        }
+
+        async function sendMessage() {
+            if (isTyping) return;
+            const val = input.value.trim();
+            //if (!val) return; // this was causing it to not send
+
+            if (editingIdx !== null) {
+                messages[editingIdx].variants[messages[editingIdx].activeIdx] = val;
+                const wasUser = messages[editingIdx].role === 'user';
+                const nextBotIdx = editingIdx + 1;
+                cancelEdit();
+                renderChat();
+                if (wasUser && messages[nextBotIdx] && messages[nextBotIdx].role === 'assistant') {
+                    regenerate(nextBotIdx);
+                }
+                return;
+            }
+
+            input.value = '';
+            input.style.height = 'auto';
+            if (val) {
+                messages.push({ role: 'user', variants: [val], activeIdx: 0 });
+            } // this would add an empty user message and make the AI confused if not for the if statement
+
+            renderChat();
+            await triggerResponse();
+        }
+
+        async function regenerate(idx) {
+            if (isTyping) return;
+            const targetMsg = messages[idx];
+            targetMsg.variants.push("");
+            targetMsg.activeIdx = targetMsg.variants.length - 1;
+            renderChat();
+            await triggerResponse(idx);
+        }
+
+        async function triggerResponse(targetIdx = null) {
+            if (isTyping && targetIdx === null) return;
+            isTyping = true;
+
+            if (targetIdx === null) {
+                messages.push({ role: 'assistant', variants: [""], activeIdx: 0 });
+                targetIdx = messages.length - 1;
+                renderChat();
+            }
+
+            // Build history payload from message state
+            const history = messages.slice(0, targetIdx).filter((m, i) => i !== (targetIdx - 1)).map(m => ({
+                role: m.role,
+                content: m.variants[m.activeIdx]
+            }));
+
+            // PATCH: Find the earliest/first assistant message in the payload and wrap it in <narrative_hook>
+            const firstAssistant = history.find(m => m.role === 'assistant' || m.role === 'bot');
+            if (firstAssistant && firstAssistant.content && !firstAssistant.content.includes('<narrative_hook>')) {
+                firstAssistant.content = `<narrative_hook>\n${firstAssistant.content}\n</narrative_hook>`;
+            }
+
+            const userPromptEntry = messages[targetIdx - 1];
+            const userPrompt = userPromptEntry ? userPromptEntry.variants[userPromptEntry.activeIdx] : "Continue.";
+
+            const bubbles = flow.querySelectorAll('.content-area');
+            const bubble = bubbles[targetIdx];
+            if (bubble) {
+                bubble.innerHTML = "";
+                bubble.classList.add('typing-cursor');
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/chat`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-passcode': PASSCODE },
+                    body: JSON.stringify({ message: userPrompt, history: history })
+                });
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullText = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    fullText += decoder.decode(value, { stream: true });
+                    messages[targetIdx].variants[messages[targetIdx].activeIdx] = fullText;
+                    if (bubble) bubble.innerHTML = marked.parse(fullText);
+                    flow.scrollTop = flow.scrollHeight;
+                }
+            } catch (e) {
+                if (bubble) bubble.innerText = "LINK_FAILURE: BRIDGE_LOST";
+            } finally {
+                isTyping = false;
+                if (bubble) bubble.classList.remove('typing-cursor');
+                renderChat();
+            }
+        }
+
+        function showToast(message, duration = 2000) {
+            const toast = document.getElementById('status-toast');
+            document.getElementById('toast-message').innerText = message;
+            toast.classList.add('visible');
+            setTimeout(() => toast.classList.remove('visible'), duration);
+        }
+
+        function toggleSaveModal() { document.getElementById('save-modal').classList.toggle('hidden'); }
+
+        async function commitSave() {
+            const name = document.getElementById('save-name-input').value.trim();
+            if (!name) return;
+            try {
+                const historyToSave = messages.map(m => ({ role: m.role, content: m.variants[m.activeIdx] }));
+                const res = await fetch(`${API_BASE}/save`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'x-passcode': PASSCODE },
+                    body: JSON.stringify({ name: name, history: historyToSave })
+                });
+                if (res.ok) {
+                    toggleSaveModal();
+                    showToast("Protocol_Archived");
+                }
+            } catch (e) { showToast("Save_Failed"); }
+        }
+
+        init();
+    </script>
+</body>
+</html>
